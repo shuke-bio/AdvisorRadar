@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>导师雷达 · 按研究方向筛导师</title>
+<meta name="description" content="输入研究方向与目标院校，从已核实的导师库中筛出方向对口的硕导与博导。">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand">
+      <h1>导师雷达</h1>
+      <span class="en">Advisor Radar</span>
+    </div>
+    <div class="head-meta" id="headMeta"></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <h2>按研究方向，找到真正对口的导师</h2>
+    <p class="lede">
+      输入研究方向（可多个关键词，中英文均可），系统在导师库里按方向契合度排序。
+      内置数据只是一份<em>示例</em>——换学校、换学科，导入你自己的名单即可，工具逻辑完全通用。
+    </p>
+
+    <div class="searchbox" id="searchbox">
+      <span class="glyph" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="7" cy="7" r="4.6"></circle><path d="M10.4 10.4 L14 14" stroke-linecap="round"></path>
+        </svg>
+      </span>
+      <input id="q" type="search" autocomplete="off" spellcheck="false"
+             placeholder="例如：基因编辑 产量   或   机器学习 图神经网络">
+      <button class="clear" id="clearBtn" title="清空" aria-label="清空">×</button>
+      <button class="go" id="goBtn">筛选</button>
+    </div>
+
+    <div class="chips" id="quickChips">
+      <span class="label">常用：</span>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <button class="filters-toggle" id="filtersToggle" aria-expanded="false">
+      <span>筛选条件</span><span class="ft-count" id="ftCount"></span><span class="ft-caret">▾</span>
+    </button>
+    <aside class="filters" id="filters"></aside>
+
+    <section class="results">
+      <div class="toolbar">
+        <div class="count" id="count"></div>
+        <div class="tools">
+          <button id="noticeBtn">公告</button>
+          <button id="dataBtn">数据</button>
+          <label class="opt" style="padding:0; font-size:12.5px; color:var(--muted)">
+            <input type="checkbox" id="starOnly"> 只看收藏
+          </label>
+          <select id="sortSel" aria-label="排序方式">
+            <option value="score">按匹配度</option>
+            <option value="school">按院校</option>
+            <option value="name">按姓名</option>
+            <option value="title">按职称</option>
+          </select>
+          <button id="exportBtn">导出 CSV</button>
+        </div>
+      </div>
+
+      <div id="list"></div>
+
+      <details class="doubt-box" id="doubtBox">
+        <summary id="doubtSummary">存疑与待核实名单</summary>
+        <ul id="doubtList"></ul>
+      </details>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <p><b>关于内置数据：</b>示例数据集为作物/水稻领域的 9 所院校，逐人核对过官网；它只用于演示匹配逻辑，<b>不代表本工具的适用范围</b>。任何学科、任何院校，导入自己的名单即可使用。</p>
+    <p><b>数据格式：</b>CSV 或从 Excel 直接粘贴，列名支持 姓名 / 学校 / 学院 / 职称 / 导师类型 / 研究方向 / 备注，顺序不限、多余列自动忽略。</p>
+    <p><b>使用提醒：</b>① 导师资格与招生名额每年调整，报考前务必以当年招生简章与学院导师目录复核；② 标「待核实」者需向院系确认；③ 院士团队通常由团队内青年 PI 实际指导，建议同时联系。</p>
+    <p><b>隐私：</b>全部计算与数据存储都在本地浏览器完成，不上传任何输入；页面不会在地址栏或网络请求中保留你的研究方向。</p>
+  </div>
+</footer>
+
+<!-- 数据管理 -->
+<div class="modal" id="dataModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">数据管理</h3>
+      <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="ds-stat" id="dsStat"></div>
+
+      <section class="msec">
+        <h4>导入自己的导师名单</h4>
+        <p class="mhint">CSV 文件，或直接从 Excel 复制表格粘贴到下面。列名可用：<code>姓名</code> <code>学校</code> <code>学院</code> <code>职称</code> <code>导师类型</code> <code>研究方向</code> <code>备注</code>。</p>
+        <div class="mrow">
+          <input type="file" id="fileInput" accept=".csv,.txt,.tsv">
+          <button id="tplBtn">下载 CSV 模板</button>
+        </div>
+        <textarea id="pasteBox" rows="6" placeholder="姓名	学校	学院	作物	职称	导师类型	研究方向
+张三	示例大学	农学院	玉米	教授	博导	玉米耐密植遗传基础、产量性状解析
+李四	示例大学	生命科学学院	拟南芥	研究员	博导	植物激素信号转导、开花时间调控
+王五	示例大学	计算机学院		副教授	硕导	机器学习、图神经网络"></textarea>
+        <div class="mrow">
+          <button class="btn-primary" id="importBtn">导入</button>
+          <span class="mmsg" id="importMsg"></span>
+        </div>
+      </section>
+
+      <section class="msec">
+        <h4>我的数据</h4>
+        <div class="mrow">
+          <button id="exportJsonBtn">导出全部数据（JSON）</button>
+          <button id="clearCustomBtn" class="btn-danger">清空我导入的数据</button>
+        </div>
+        <p class="mhint" id="customHint">尚未导入数据。</p>
+      </section>
+
+      <section class="msec">
+        <h4>内置示例数据集</h4>
+        <label class="opt"><input type="checkbox" id="useBuiltin"><span>显示内置示例（作物/水稻领域）</span></label>
+        <p class="mhint">关掉后只显示你自己导入的数据，适合完全换领域使用。</p>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- 招生公告 -->
+<div class="modal" id="noticeModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
+    <div class="modal-head">
+      <h3 id="noticeTitle">招生公告</h3>
+      <button class="modal-close" id="noticeClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="noticeBody"></div>
+  </div>
+</div>
+
+<script src="js/synonyms.js"></script>
+<script src="js/notices.js"></script>
+<script src="js/data.js"></script>
+<script src="js/match.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

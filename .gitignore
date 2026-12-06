@@ -1,0 +1,6 @@
+# 采集报告与缓存
+build/
+__pycache__/
+*.pyc
+# 本机导入数据
+data/import_*.json
